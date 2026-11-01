@@ -339,6 +339,11 @@ def configure_routes(
         headers = {
             "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "no-referrer",
+            # The terminal page carries injected keyboard-mapping JS that must
+            # match the running server. Without this, Firefox can keep serving
+            # an old page after a server restart and keyboard fixes appear not
+            # to work.
+            "Cache-Control": "no-store",
         }
         if not config.allow_embedding:
             # Writable terminals are prime clickjacking targets; embedding in

@@ -376,6 +376,9 @@ class TestHealthEndpoint:
                     assert r.headers["x-content-type-options"] == "nosniff"
                     assert r.headers["referrer-policy"] == "no-referrer"
                     assert r.headers["x-frame-options"] == "SAMEORIGIN"
+                    # Injected keyboard JS changes with the server; never let a
+                    # browser reuse a stale terminal page after a restart.
+                    assert r.headers["cache-control"] == "no-store"
 
         asyncio.run(scenario())
 
