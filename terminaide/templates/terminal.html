@@ -1380,6 +1380,17 @@
                                         return null;
                                     }
 
+                                    // Simple CTRL+letter target -> the control byte the pty expects.
+                                    // Writing the byte directly avoids synthetic-event quirks in
+                                    // some browsers (notably for CMD+S -> CTRL+S).
+                                    function ctrlByte(target) {
+                                        if (!target || !target.ctrlKey || target.altKey || target.shiftKey) return null;
+                                        if (typeof target.key !== 'string' || target.key.length !== 1) return null;
+                                        const code = target.key.toUpperCase().charCodeAt(0) - 64;
+                                        if (code < 1 || code > 26) return null;
+                                        return String.fromCharCode(code);
+                                    }
+
                                     document.addEventListener('keydown', function(e) {
                                         const cmd = isMac ? e.metaKey : e.ctrlKey;
                                         const opt = e.altKey;
@@ -1404,13 +1415,34 @@
                                             }
                                             return;
                                         }
-                                        // Only CMD- or OPTION-led combos are candidates. Synthetic events
-                                        // (dispatched below with neither modifier) fall out here -> no re-entry.
-                                        if (!cmd && !opt) return;
-
                                         const key = e.key.toLowerCase();
                                         // Behavior gating: 'terminal' | 'browser' | 'both' | 'none'
                                         const behavior = behaviors[key] || 'none';
+
+                                        // Physical CTRL on macOS is already the terminal modifier,
+                                        // but some browsers still claim e.g. CTRL+S for "Save page".
+                                        // Intercept the combos this route maps to the terminal and
+                                        // write the control byte directly.
+                                        if (isMac && e.ctrlKey && !e.metaKey && !e.altKey && !shift) {
+                                            if (behavior === 'terminal' || behavior === 'both') {
+                                                const upper = key.toUpperCase();
+                                                const code = upper.charCodeAt(0) - 64;
+                                                if (key.length === 1 && code >= 1 && code <= 26) {
+                                                    if (behavior !== 'both') {
+                                                        e.preventDefault();
+                                                        e.stopPropagation();
+                                                    }
+                                                    if (!sendInput(String.fromCharCode(code))) {
+                                                        dispatchSynthetic({ key: key, code: 'Key' + upper, keyCode: upper.charCodeAt(0), which: upper.charCodeAt(0), ctrlKey: true });
+                                                    }
+                                                    return;
+                                                }
+                                            }
+                                        }
+
+                                        // Only CMD- or OPTION-led combos are candidates. Synthetic events
+                                        // (dispatched below with neither modifier) fall out here -> no re-entry.
+                                        if (!cmd && !opt) return;
                                         if (behavior === 'none' || behavior === 'browser') return;
 
                                         const target = translate(key, cmd, opt, shift);
@@ -1421,6 +1453,9 @@
                                             e.preventDefault();
                                             e.stopPropagation();
                                         }
+                                        // CMD+letter -> exact CTRL+letter byte, synchronously.
+                                        const byte = ctrlByte(target);
+                                        if (byte !== null && sendInput(byte)) return;
                                         setTimeout(function() { dispatchSynthetic(target); }, 10);
                                     }, true);
                                 })();

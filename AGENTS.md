@@ -95,7 +95,8 @@ Client → FastAPI → ProxyManager → TTYd Process → Python Script
    - Configuration model supports Union[bool, str] for granular behavior control per key
    - Four behavior types: "terminal", "browser", "both", "none"
    - Template receives behavior map via JSON for client-side event handling
-   - JavaScript injection intercepts events and dispatches synthetic keyboard events to xterm input handler
+   - JavaScript injection intercepts events: simple CTRL+letter mappings are written to the pty as exact control bytes via `Terminal.input()`, with synthetic keydown events as the fallback for arrows/backspace/special keys. Direct bytes avoid browser/synthetic-event quirks (e.g. CMD+S → CTRL+S) and keep input order
+   - On macOS, physical CTRL+key combos for keys mapped to the terminal are also intercepted, so browsers cannot claim e.g. CTRL+S for "Save page"
    - Enhanced keyboard protocols (`terminaide/static/keyboard_protocol.js`): watches terminal output for Kitty / modifyOtherKeys requests and pushes true Shift+Enter sequences to the pty via `Terminal.input()` — automatic for apps that negotiate, with per-route `"enter"` fallback (CTRL+J) or opt-out ("browser")
 
 9. **Curses AutoIndex Support**: Curses menus served through ttyd in browser

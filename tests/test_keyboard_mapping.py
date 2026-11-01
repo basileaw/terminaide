@@ -65,6 +65,20 @@ def test_terminal_template_inlines_protocol_module():
     assert "protocol.shiftEnterSequence" in html
 
 
+def test_terminal_template_writes_ctrl_letters_as_bytes():
+    """Simple CMD+letter mappings must bypass synthetic key events.
+
+    Synthetic KeyboardEvents are unreliable in some browsers; writing the
+    exact control byte through Terminal.input() is what makes CMD+S -> CTRL+S
+    work everywhere.
+    """
+    html = TERMINAL_TEMPLATE.read_text(encoding="utf-8")
+    assert "function ctrlByte" in html
+    assert "sendInput(byte)" in html
+    # Physical CTRL on macOS is intercepted too (browser "Save page" etc.).
+    assert "isMac && e.ctrlKey && !e.metaKey" in html
+
+
 @pytest.mark.skipif(NODE is None, reason="node is required for the JS unit tests")
 def test_protocol_logic_with_node():
     script = r"""
