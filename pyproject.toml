@@ -15,7 +15,7 @@ version = "2.0.1"
 # (fastapi ^0.117 could not resolve starlette 1.x security fixes). Ranges admit
 # security minors without pyproject surgery.
 [tool.poetry.dependencies]
-httpx = "^0.28.1"
+httpx = ">=0.28.1,<0.30.0"
 jinja2 = "^3.1.2"
 pydantic = "^2.4.2"
 python = ">=3.12,<4.0"
