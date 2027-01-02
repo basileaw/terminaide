@@ -6,6 +6,17 @@ Guidance for coding agents (Claude Code, Codex, Cursor, Gemini CLI, etc.) workin
 
 Usage, tenets and value proposition are covered in README.md. Security posture and deployment guidance live there too ("Security" and "Cloud & Container Deployment" sections). Release history is in CHANGELOG.md.
 
+## Releasing & remote agents
+
+- The GitHub repo is the source of truth; no local machine or local PyPI token
+  is required to publish.
+- Release from any clone or remote agent: bump `pyproject.toml`, add the
+  `CHANGELOG.md` section, commit and push `main`, then push tag `vX.Y.Z`.
+- `.github/workflows/release.yml` runs the test suite, builds the wheel/sdist,
+  creates the GitHub Release, and publishes to PyPI via trusted publishing
+  (OIDC). Use `gh run watch` to follow it; no GitHub UI needed.
+- Never add PyPI/API tokens to this repo or a local `.env` for publishing.
+
 ## Common Development Commands
 
 The development commands are defined in tasks.yaml and run with poethepoet (`poe <task>`). Key tasks: `poe test` (pytest), `poe audit-deps` (deptry), `poe spin` (Docker demo).
