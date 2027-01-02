@@ -21,13 +21,26 @@ an OIDC error.
 
 ## Releasing a version
 
+Can be done from any clone or remote agent with git + `gh` access — no local
+PyPI credentials or GitHub UI needed.
+
 1. Bump `version` in `pyproject.toml`.
 2. Add a `## X.Y.Z` section to `CHANGELOG.md`.
-3. Commit both (e.g. `release: vX.Y.Z`), then:
+3. Commit both (e.g. `release: vX.Y.Z`), push `main`, then tag and push the tag:
+
+   ```bash
+   git push origin main
+   git tag vX.Y.Z
+   git push origin vX.Y.Z
+   ```
+
+   Or drive the whole release from `gh`:
 
    ```bash
    git tag vX.Y.Z
-   git push origin main vX.Y.Z
+   git push origin vX.Y.Z
+   gh run list --workflow=release.yml --limit 1
+   gh run watch <run-id>
    ```
 
 4. The [Release workflow](.github/workflows/release.yml) then, automatically
@@ -43,8 +56,8 @@ an OIDC error.
 
 - Tag, GitHub Release, and PyPI artifact are all produced from the same
   commit by construction — the tag you push is the artifact you get.
-- Local `poetry publish` remains possible alongside, but should be
-  unnecessary.
+- Local `poetry publish` is not part of the workflow. Do not keep PyPI tokens
+  on a machine or set `PYPI_API_TOKEN`; PyPI trusted publishing uses OIDC.
 - CI runs the same suite on every PR and push to `main`, so a release tag
   is never the first time the suite runs on Linux.
 
